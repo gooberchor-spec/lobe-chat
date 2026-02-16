@@ -153,6 +153,17 @@ export const buildPayloadFromKeyVaults = (
   }
 };
 
+const _resolveApiKey = (payload: ClientSecretPayload, serverApiKey: string | undefined) => {
+  // if user set baseURL, apiKey must be from payload
+  if (payload.baseURL && !payload.apiKey) {
+    throw { errorType: 'InvalidProviderAPIKey' };
+  }
+
+  const keys = payload.baseURL ? payload.apiKey : payload.apiKey || serverApiKey;
+
+  return apiKeyManager.pick(keys);
+};
+
 /**
  * Retrieves the options object from environment and apikeymanager
  * based on the provider and payload.
@@ -180,8 +191,9 @@ const getParamsFromPayload = (provider: string, payload: ClientSecretPayload) =>
         upperProvider = ModelProvider.OpenAI.toUpperCase(); // Use OpenAI options as default
       }
 
-      const apiKey = apiKeyManager.pick(payload?.apiKey || llmConfig[`${upperProvider}_API_KEY`]);
       const baseURL = payload?.baseURL || process.env[`${upperProvider}_PROXY_URL`];
+
+      const apiKey = _resolveApiKey(payload, llmConfig[`${upperProvider}_API_KEY`]);
 
       return baseURL ? { apiKey, baseURL } : { apiKey };
     }
@@ -194,16 +206,18 @@ const getParamsFromPayload = (provider: string, payload: ClientSecretPayload) =>
 
     case ModelProvider.Azure: {
       const { AZURE_API_KEY, AZURE_API_VERSION, AZURE_ENDPOINT } = llmConfig;
-      const apiKey = apiKeyManager.pick(payload?.apiKey || AZURE_API_KEY);
       const baseURL = payload?.baseURL || AZURE_ENDPOINT;
       const apiVersion = payload?.azureApiVersion || AZURE_API_VERSION;
+      const apiKey = _resolveApiKey(payload, AZURE_API_KEY);
+
       return { apiKey, apiVersion, baseURL };
     }
 
     case ModelProvider.AzureAI: {
       const { AZUREAI_ENDPOINT, AZUREAI_ENDPOINT_KEY } = llmConfig;
-      const apiKey = payload?.apiKey || AZUREAI_ENDPOINT_KEY;
       const baseURL = payload?.baseURL || AZUREAI_ENDPOINT;
+      const apiKey = _resolveApiKey(payload, AZUREAI_ENDPOINT_KEY);
+
       return { apiKey, baseURL };
     }
 
@@ -261,7 +275,7 @@ const getParamsFromPayload = (provider: string, payload: ClientSecretPayload) =>
       // ComfyUI supports multiple auth types: none, basic, bearer, custom
       // Extract all relevant auth fields from the payload or environment
       const authType = payload?.authType || COMFYUI_AUTH_TYPE || 'none';
-      const apiKey = payload?.apiKey || COMFYUI_API_KEY;
+      const apiKey = payload?.baseURL ? payload?.apiKey : payload?.apiKey || COMFYUI_API_KEY;
       const username = payload?.username || COMFYUI_USERNAME;
       const password = payload?.password || COMFYUI_PASSWORD;
 
