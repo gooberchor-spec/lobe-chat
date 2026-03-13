@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import path from 'node:path';
 
 import type { PluginOption, ViteDevServer } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
@@ -9,7 +9,7 @@ import {
   sharedOptimizeDeps,
   sharedRendererDefine,
   sharedRendererPlugins,
-  sharedRollupOutput,
+  sharedRolldownOutput,
 } from './plugins/vite/sharedRendererConfig';
 import { vercelSkewProtection } from './plugins/vite/vercelSkewProtection';
 
@@ -25,12 +25,25 @@ export default defineConfig({
   base: isDev ? '/' : process.env.VITE_CDN_BASE || '/spa/',
   build: {
     outDir: isMobile ? 'dist/mobile' : 'dist/desktop',
-    rollupOptions: {
-      input: resolve(__dirname, isMobile ? 'index.mobile.html' : 'index.html'),
-      output: sharedRollupOutput,
+    rolldownOptions: {
+      input: path.resolve(__dirname, isMobile ? 'index.mobile.html' : 'index.html'),
+      output: sharedRolldownOutput,
     },
   },
   define: sharedRendererDefine({ isMobile, isElectron: false }),
+
+  resolve: {
+    tsconfigPaths: true,
+    alias: {
+      // lexical-code-no-prism from GitHub has no dist; use src for Vite to transpile
+      '@lexical/code': path.resolve(__dirname, 'node_modules/lexical-code-no-prism/src/index.ts'),
+      // lexical-code-no-prism internal shared imports (Lexical monorepo structure)
+      'shared/invariant': path.resolve(
+        __dirname,
+        'node_modules/lexical-code-no-prism/src/shared/invariant.ts',
+      ),
+    },
+  },
   optimizeDeps: sharedOptimizeDeps,
   plugins: [
     vercelSkewProtection(),

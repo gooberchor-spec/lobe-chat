@@ -1,6 +1,8 @@
 import { imageUrlToBase64, videoUrlToBase64 } from '@lobechat/utils';
+import { Buffer } from 'buffer/';
 import type OpenAI from 'openai';
 import { toFile } from 'openai';
+import type { options } from 'pdfkit';
 
 import { disableStreamModels, systemToUserModels } from '../../const/models';
 import type { ChatStreamPayload, OpenAIChatMessage } from '../../types';
@@ -102,7 +104,7 @@ export const convertOpenAIMessages = async (
 
 export const convertOpenAIResponseInputs = async (
   messages: OpenAIChatMessage[],
-  options?: ConvertMessageContentOptions,
+  _options?: ConvertMessageContentOptions,
 ) => {
   const inputGroups = await Promise.all(
     messages.map(async (message) => {
