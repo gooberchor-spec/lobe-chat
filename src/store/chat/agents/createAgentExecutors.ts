@@ -26,6 +26,7 @@ import {
   type ChatToolPayload,
   type ConversationContext,
   type CreateMessageParams,
+  type MessageMetadata,
   type MessageToolCall,
   type ModelUsage,
   TraceNameMap,
@@ -180,7 +181,7 @@ export const createAgentExecutors = (context: {
         }
 
         // Build metadata
-        const metadata: Record<string, any> = {};
+        const metadata: Partial<MessageMetadata> = {};
         if (opContext.isSupervisor) {
           metadata.isSupervisor = true;
         }

@@ -12,6 +12,8 @@ import { isDesktop } from '@lobechat/const';
 import { type ToolsEngine } from '@lobechat/context-engine';
 import {
   type ConversationContext,
+  type RichTextEditorNode,
+  type RichTextEditorState,
   type RuntimeInitialContext,
   type UIChatMessage,
 } from '@lobechat/types';
@@ -43,9 +45,9 @@ import {
 
 const log = debug('lobe-store:streaming-executor');
 
-const hasReferTopicNode = (editorData: Record<string, any> | null | undefined): boolean => {
+const hasReferTopicNode = (editorData: RichTextEditorState | null | undefined): boolean => {
   if (!editorData) return false;
-  const walk = (node: any): boolean => {
+  const walk = (node: RichTextEditorNode | undefined): boolean => {
     if (!node) return false;
     if (node.type === 'refer-topic') return true;
     if (Array.isArray(node.children)) return node.children.some(walk);
@@ -174,7 +176,6 @@ export class StreamingExecutorActionImpl {
     // When skillActivateMode is 'manual', skipDefaultTools gives user precise control
     const isManualMode = agentConfig.chatConfig?.skillActivateMode === 'manual';
 
-
     const toolsDetailed = toolsEngine.generateToolsDetailed({
       model: agentConfigData.model,
       provider: agentConfigData.provider!,
@@ -230,9 +231,9 @@ export class StreamingExecutorActionImpl {
         maxSteps: 400,
         messages,
         metadata: {
-          sessionId: agentId,
+          agentId,
           threadId,
-          topicId,
+          topicId: topicId ?? undefined,
           workingDirectory,
         },
         modelRuntimeConfig,
@@ -448,7 +449,7 @@ export class StreamingExecutorActionImpl {
         if (!op) throw new Error(`Operation not found: ${opId}`);
         return {
           abortController: op.abortController,
-          context: op.context,
+          context: op.context as Record<string, unknown>,
         };
       },
       operationId,

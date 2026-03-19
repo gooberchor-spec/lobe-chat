@@ -5,11 +5,12 @@ import type { UploadFileItem } from '../../files';
 import type { MessageSemanticSearchChunk } from '../../rag';
 import type { ChatMessageError } from '../common/base';
 import { ChatMessageErrorSchema } from '../common/base';
+import type { MessageMetadata } from '../common/metadata';
 // Import for local use
 import type { PageSelection } from '../common/pageSelection';
 import type { ChatPluginPayload } from '../common/tools';
 import { ToolInterventionSchema } from '../common/tools';
-import type { UIChatMessage } from './chat';
+import type { RichTextEditorState, UIChatMessage } from './chat';
 import { SemanticSearchChunkSchema } from './rag';
 
 export type CreateMessageRoleType = 'user' | 'assistant' | 'tool' | 'task' | 'supervisor';
@@ -109,7 +110,7 @@ export interface SendMessageParams {
    */
   createThread?: boolean;
   /** Lexical editor JSON state for rich text rendering */
-  editorData?: Record<string, any>;
+  editorData?: RichTextEditorState;
   files?: UploadFileItem[];
   /**
    *
@@ -127,7 +128,7 @@ export interface SendMessageParams {
   /**
    * Additional metadata for the message (e.g., mentioned users)
    */
-  metadata?: Record<string, any>;
+  metadata?: MessageMetadata;
 
   onlyAddUserMessage?: boolean;
   /**
@@ -149,7 +150,7 @@ export interface SendGroupMessageParams {
   /**
    * Additional metadata for the message (e.g., mentioned users)
    */
-  metadata?: Record<string, any>;
+  metadata?: MessageMetadata;
   /**
    * for group chat
    */

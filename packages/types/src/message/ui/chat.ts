@@ -9,9 +9,11 @@ import type {
   ModelUsage,
 } from '../common';
 import type {
+  ChatMessagePluginError,
   ChatPluginPayload,
   ChatToolPayload,
   ChatToolPayloadWithResult,
+  MessageToolCall,
   ToolIntervention,
 } from '../common/tools';
 import type { ChatMessageExtra } from './extra';
@@ -41,13 +43,25 @@ export interface ChatFileItem {
   url: string;
 }
 
+export interface RichTextEditorNode {
+  [key: string]: unknown;
+  children?: RichTextEditorNode[];
+  type?: string;
+  version?: number;
+}
+
+export interface RichTextEditorState {
+  [key: string]: unknown;
+  root?: RichTextEditorNode;
+}
+
 export interface AssistantContentBlock {
   content: string;
   error?: ChatMessageError | null;
   fileList?: ChatFileItem[];
   id: string;
   imageList?: ChatImageItem[];
-  metadata?: Record<string, any>;
+  metadata?: MessageMetadata;
   performance?: ModelPerformance;
   reasoning?: ModelReasoning;
   tools?: ChatToolPayloadWithResult[];
@@ -72,7 +86,16 @@ export interface TaskDetail {
   /** Execution duration in milliseconds */
   duration?: number;
   /** Error message if task failed */
-  error?: Record<string, any>;
+  error?: {
+    body?: unknown;
+    error?: {
+      body?: unknown;
+      message?: string;
+      type?: string;
+    };
+    message?: string;
+    [key: string]: unknown;
+  };
   /** Task start time (ISO string) */
   startedAt?: string;
   /** Task status */
@@ -114,7 +137,7 @@ export interface UIChatMessage {
   content: string;
   createdAt: number;
   /** Lexical editor JSON state for rich text rendering */
-  editorData?: Record<string, any> | null;
+  editorData?: RichTextEditorState | null;
   error?: ChatMessageError | null;
   // Extended fields
   extra?: ChatMessageExtra;
@@ -158,7 +181,7 @@ export interface UIChatMessage {
     role: string;
   }[];
   plugin?: ChatPluginPayload;
-  pluginError?: any;
+  pluginError?: ChatMessagePluginError | null;
   pluginIntervention?: ToolIntervention;
   pluginState?: any;
   provider?: string | null;
@@ -193,6 +216,7 @@ export interface UIChatMessage {
   tasks?: UIChatMessage[];
   threadId?: string | null;
   tool_call_id?: string;
+  tool_calls?: MessageToolCall[];
   tools?: ChatToolPayload[];
   /**
    * Messages saved to topic

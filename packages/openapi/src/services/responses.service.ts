@@ -129,7 +129,7 @@ export class ResponsesService extends BaseService {
 
         // Handle tool_calls from assistant
         if (hasToolCalls) {
-          for (const toolCall of msg.tool_calls) {
+          for (const toolCall of msg.tool_calls ?? []) {
             output.push({
               arguments: toolCall.function?.arguments ?? '{}',
               call_id: toolCall.id ?? `call_${itemCounter}`,
@@ -575,7 +575,7 @@ export class ResponsesService extends BaseService {
     status: ResponseObject['status'];
     usage?: ResponseUsage;
   }): ResponseObject {
-    const p = opts.params as Record<string, any>;
+    const p = opts.params as Record<string, unknown>;
     return {
       background: p.background ?? false,
       completed_at: opts.completedAt ?? null,

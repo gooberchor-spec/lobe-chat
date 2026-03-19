@@ -12,11 +12,14 @@ import type { UIChatMessage } from '@lobechat/types';
  */
 export interface PipelineContextMetadataOverrides {}
 
+export interface ContextEngineAgentStateOverrides {}
+
+export interface PipelineMessageOverrides {}
+
 /**
  * Agent state - inferred from original project types
  */
-export interface AgentState {
-  [key: string]: any;
+export interface AgentState extends ContextEngineAgentStateOverrides {
   messages: UIChatMessage[];
   model?: string;
   provider?: string;
@@ -45,10 +48,38 @@ export interface MessageToolCall {
   thoughtSignature?: string;
   type: 'function';
 }
-export interface Message {
-  [key: string]: any;
+
+export interface Message extends PipelineMessageOverrides {
+  agentId?: string | 'supervisor';
+  agentName?: string;
+  children?: any[];
   content: string | any[];
+  createdAt?: number | string;
+  error?: unknown;
+  extra?: any;
+  groupId?: string;
+  id?: string;
+  imageList?: unknown[];
+  members?: any[];
+  meta?: Record<string, unknown>;
+  metadata?: Record<string, unknown> | null;
+  model?: string | null;
+  name?: string;
+  parentId?: string;
+  plugin?: any;
+  pluginError?: unknown;
+  pluginState?: any;
+  provider?: string | null;
+  reasoning?: unknown;
   role: string;
+  targetId?: string | null;
+  tasks?: any[];
+  threadId?: string | null;
+  tool_call_id?: string;
+  tool_calls?: MessageToolCall[];
+  tools?: any[];
+  topicId?: string;
+  updatedAt?: number | string;
 }
 
 /**
@@ -112,7 +143,7 @@ export interface PipelineResult {
   /** Whether aborted */
   isAborted: boolean;
   /** Final processed messages */
-  messages: any[];
+  messages: Message[];
   /** Metadata from processing */
   metadata: PipelineContextMetadata;
   /** Execution statistics */
@@ -164,7 +195,7 @@ export interface FileContext {
 export interface RetrievalChunk {
   content: string;
   id: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   similarity: number;
 }
 

@@ -3,6 +3,7 @@ import {
   type ExtendedHumanInterventionConfig,
   type HumanInterventionConfig,
   type HumanInterventionPolicy,
+  type ToolArguments,
 } from '@lobechat/types';
 
 import { createDefaultGlobalAudits, DEFAULT_SECURITY_BLACKLIST } from '../audit';
@@ -13,6 +14,7 @@ import {
   type AgentInstructionCompressContext,
   type AgentRuntimeContext,
   type AgentState,
+  type AgentStateMetadata,
   type GeneralAgentCallingToolInstructionPayload,
   type GeneralAgentCallLLMInstructionPayload,
   type GeneralAgentCallLLMResultPayload,
@@ -61,7 +63,7 @@ export class GeneralChatAgent implements Agent {
     // Find the specific API in the manifest
     const api = manifest.api?.find((a: any) => a.name === apiName);
 
-    // API-level config takes precedence over tool-level config
+    // API-level config takes precedence over manifest-level config
     return api?.humanIntervention ?? manifest.humanIntervention;
   }
 
@@ -75,7 +77,7 @@ export class GeneralChatAgent implements Agent {
 
   private matchesAlwaysPolicy(
     config: HumanInterventionConfig | undefined,
-    toolArgs: Record<string, any>,
+    toolArgs: ToolArguments,
   ): boolean {
     if (!config) return false;
     if (config === 'always') return true;
@@ -100,8 +102,8 @@ export class GeneralChatAgent implements Agent {
 
   private resolveDynamicPolicy(
     config: ExtendedHumanInterventionConfig | undefined,
-    toolArgs: Record<string, any>,
-    metadata?: Record<string, any>,
+    toolArgs: ToolArguments,
+    metadata?: AgentStateMetadata,
   ): HumanInterventionPolicy | undefined {
     if (!this.isDynamicInterventionConfig(config)) {
       return undefined;
@@ -146,7 +148,7 @@ export class GeneralChatAgent implements Agent {
       const toolKey = `${identifier}/${apiName}`;
 
       // Parse arguments for intervention checking
-      let toolArgs: Record<string, any> = {};
+      let toolArgs: ToolArguments = {};
       try {
         toolArgs = JSON.parse(toolCalling.arguments || '{}');
       } catch {

@@ -1,6 +1,6 @@
 import type { ModelUsage } from '@lobechat/types';
 
-import type { ChatCompletionTool } from './chat';
+import type { ChatCompletionTool, RuntimeHeaders } from './chat';
 
 interface GenerateObjectMessage {
   content: string;
@@ -13,7 +13,7 @@ export interface GenerateObjectSchema {
   name: string;
   schema: {
     additionalProperties?: boolean;
-    properties: Record<string, any>;
+    properties: Record<string, unknown>;
     required?: string[];
     type: 'object';
   };
@@ -32,7 +32,7 @@ export interface GenerateObjectOptions {
   /**
    * response headers
    */
-  headers?: Record<string, any>;
+  headers?: RuntimeHeaders;
 
   /** Metadata passed to hooks (billing, tracing, etc.) */
   metadata?: Record<string, unknown>;
