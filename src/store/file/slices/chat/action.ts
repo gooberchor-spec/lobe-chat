@@ -160,11 +160,36 @@ export class FileActionImpl {
 
       if (!fileResult) return;
 
+      // After upload, the item id has been replaced from file.name to fileResult.id
+      const itemId = fileResult.id;
+
       // image don't need to be chunked and embedding
       if (isChunkingUnsupported(file.type)) return;
 
-      const data = await ragService.parseFileContent(fileResult.id);
-      console.info('parseFileContent data:', data);
+      dispatchChatUploadFileList({
+        id: itemId,
+        type: 'updateFile',
+        value: { status: 'processing' },
+      });
+
+      try {
+        const data = await ragService.parseFileContent(fileResult.id);
+        console.info('parseFileContent data:', data);
+
+        dispatchChatUploadFileList({
+          id: itemId,
+          type: 'updateFile',
+          value: { status: 'success' },
+        });
+      } catch (error) {
+        console.error('parseFileContent error:', error);
+
+        dispatchChatUploadFileList({
+          id: itemId,
+          type: 'updateFile',
+          value: { status: 'error' },
+        });
+      }
     });
 
     await Promise.all(pools);
