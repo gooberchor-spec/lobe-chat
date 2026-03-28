@@ -18,7 +18,8 @@ import { useChatStore } from '@/store/chat';
 import { fileChatSelectors, useFileStore } from '@/store/file';
 
 import WideScreenContainer from '../../WideScreenContainer';
-import { messageStateSelectors, useConversationStore } from '../store';
+import InterventionBar from '../InterventionBar';
+import { dataSelectors, messageStateSelectors, useConversationStore } from '../store';
 
 export interface ChatInputProps {
   /**
@@ -99,8 +100,8 @@ const ChatInput = memo<ChatInputProps>(
     sendMenu,
     sendAreaPrefix,
     sendButtonProps: customSendButtonProps,
+    showRuntimeConfig = true,
     onEditorReady,
-    showRuntimeConfig,
     skipScrollMarginWithList,
   }) => {
     const { t } = useTranslation('chat');
@@ -117,6 +118,20 @@ const ChatInput = memo<ChatInputProps>(
 
     // Loading state from ConversationStore (bridged from ChatStore)
     const isInputLoading = useConversationStore(messageStateSelectors.isInputLoading);
+
+    // Pending interventions — use custom equality to prevent infinite re-render loop.
+    // The selector creates new array/object refs each call; without equality check,
+    // any store update → new ref → re-render → Intervention's store writes → loop.
+    const pendingInterventions = useConversationStore(
+      dataSelectors.pendingInterventions,
+      (a, b) => {
+        if (a.length !== b.length) return false;
+        return a.every(
+          (item, i) => item.toolCallId === b[i].toolCallId && item.requestArgs === b[i].requestArgs,
+        );
+      },
+    );
+    const hasPendingInterventions = pendingInterventions.length > 0;
 
     // Send message error from ConversationStore
     const sendMessageErrorMsg = useConversationStore(messageStateSelectors.sendMessageError);
@@ -178,24 +193,30 @@ const ChatInput = memo<ChatInputProps>(
 
     const defaultContent = (
       <WideScreenContainer style={skipScrollMarginWithList ? { marginTop: -12 } : undefined}>
-        {sendMessageErrorMsg && (
-          <Flexbox paddingBlock={'0 6px'} paddingInline={12}>
-            <Alert
-              closable
-              title={t('input.errorMsg', { errorMsg: sendMessageErrorMsg })}
-              type={'secondary'}
-              onClose={clearSendMessageError}
+        {hasPendingInterventions ? (
+          <InterventionBar interventions={pendingInterventions} />
+        ) : (
+          <>
+            {sendMessageErrorMsg && (
+              <Flexbox paddingBlock={'0 6px'} paddingInline={12}>
+                <Alert
+                  closable
+                  title={t('input.errorMsg', { errorMsg: sendMessageErrorMsg })}
+                  type={'secondary'}
+                  onClose={clearSendMessageError}
+                />
+              </Flexbox>
+            )}
+            <DesktopChatInput
+              actionBarStyle={actionBarStyle}
+              borderRadius={12}
+              extraActionItems={extraActionItems}
+              leftContent={leftContent}
+              sendAreaPrefix={sendAreaPrefix}
+              showRuntimeConfig={showRuntimeConfig}
             />
-          </Flexbox>
+          </>
         )}
-        <DesktopChatInput
-          actionBarStyle={actionBarStyle}
-          borderRadius={12}
-          extraActionItems={extraActionItems}
-          leftContent={leftContent}
-          sendAreaPrefix={sendAreaPrefix}
-          showRuntimeConfig={showRuntimeConfig}
-        />
       </WideScreenContainer>
     );
 
