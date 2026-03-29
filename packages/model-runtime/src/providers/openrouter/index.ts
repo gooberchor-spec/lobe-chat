@@ -37,8 +37,30 @@ export const params = {
         }
       }
 
+      // Transform reasoning object to reasoning_content string for multi-turn conversations.
+      // OpenRouter accepts reasoning_content on assistant messages to preserve reasoning context.
+      const messages = rest.messages?.map((message: any) => {
+        if (message.role !== 'assistant') return message;
+
+        const { reasoning: msgReasoning, ...msgRest } = message;
+
+        const reasoningContent =
+          typeof msgRest.reasoning_content === 'string'
+            ? msgRest.reasoning_content
+            : typeof msgReasoning?.content === 'string'
+              ? msgReasoning.content
+              : undefined;
+
+        if (reasoningContent !== undefined) {
+          return { ...msgRest, reasoning_content: reasoningContent };
+        }
+
+        return msgRest;
+      });
+
       return {
         ...rest,
+        ...(messages && { messages }),
         model: payload.enabledSearch ? `${payload.model}:online` : payload.model,
         ...(reasoning && { reasoning }),
         stream: payload.stream ?? true,
