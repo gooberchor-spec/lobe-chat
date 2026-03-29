@@ -224,6 +224,7 @@ export class AiAgentService {
       appContext,
       autoStart = true,
       botContext,
+      deviceId: requestedDeviceId,
       botPlatformContext,
       discordContext,
       existingMessageIds = [],
@@ -340,11 +341,17 @@ export class AiAgentService {
 
     // 3. Handle topic creation: if no topicId provided, create a new topic; otherwise reuse existing
     let topicId = appContext?.topicId;
+    let topicBoundDeviceId = requestedDeviceId;
     if (!topicId) {
-      // Prepare metadata with cronJobId, taskId, and botContext if provided
+      // Prepare metadata with cronJobId, taskId, botContext, and bound device if provided
       const metadata =
-        cronJobId || taskId || botContext
-          ? { bot: botContext, cronJobId: cronJobId || undefined, taskId: taskId || undefined }
+        cronJobId || taskId || botContext || requestedDeviceId
+          ? {
+              bot: botContext,
+              cronJobId: cronJobId || undefined,
+              boundDeviceId: requestedDeviceId,
+              taskId: taskId || undefined,
+            }
           : undefined;
 
       const newTopic = await this.topicModel.create({
@@ -363,6 +370,13 @@ export class AiAgentService {
       );
     } else {
       log('execAgent: reusing existing topic %s', topicId);
+
+      if (requestedDeviceId) {
+        await this.topicModel.updateMetadata(topicId, { boundDeviceId: requestedDeviceId });
+      } else {
+        const topic = await this.topicModel.findById(topicId);
+        topicBoundDeviceId = topic?.metadata?.boundDeviceId;
+      }
     }
 
     await throwIfExecutionAborted('topic setup');
@@ -441,7 +455,8 @@ export class AiAgentService {
 
     // Build device context for ToolsEngine enableChecker
     const gatewayConfigured = deviceProxy.isConfigured;
-    const boundDeviceId = agentConfig.agencyConfig?.boundDeviceId;
+    const agentBoundDeviceId = agentConfig.agencyConfig?.boundDeviceId;
+    const boundDeviceId = topicBoundDeviceId || agentBoundDeviceId;
     let onlineDevices: DeviceAttachment[] = [];
     if (gatewayConfigured) {
       try {
@@ -467,10 +482,12 @@ export class AiAgentService {
     ];
 
     // Derive activeDeviceId from device context:
-    // 1. If agent has a bound device and it's online, use it
-    // 2. In IM/Bot scenarios, auto-activate when exactly one device is online
+    // 1. If this run explicitly requested a device and that device is online, use it
+    // 2. Otherwise, if the current topic has a bound device and it is online, use that
+    // 3. Otherwise, fall back to the agent-level bound device when it is online
+    // 4. Otherwise, in IM/Bot scenarios, auto-activate only when exactly one device is online
     const activeDeviceId = boundDeviceId
-      ? deviceOnline
+      ? onlineDevices.some((device) => device.deviceId === boundDeviceId)
         ? boundDeviceId
         : undefined
       : (discordContext || botContext) && onlineDevices.length === 1
